@@ -1,4 +1,4 @@
-export async function callGemini(apiKey, systemPrompt, userPrompt, conversationHistory = [], expectJson = true) {
+export async function callGemini(apiKey, systemPrompt, userPrompt, conversationHistory = [], expectJson = true, responseSchema = null) {
   const listUrl = `https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`;
   const listResponse = await fetch(listUrl);
   const listData = await listResponse.json();
@@ -48,7 +48,8 @@ export async function callGemini(apiKey, systemPrompt, userPrompt, conversationH
     generationConfig: {
       temperature: 0.7,
       maxOutputTokens: 8192,
-      ...(expectJson ? { responseMimeType: "application/json" } : {})
+      ...(expectJson ? { responseMimeType: "application/json" } : {}),
+      ...(responseSchema ? { responseSchema } : {})
     }
   };
 
@@ -81,5 +82,8 @@ export function parseJSON(rawText) {
   if (cleanText.endsWith('```')) {
     cleanText = cleanText.substring(0, cleanText.length - 3);
   }
+  // Remove trailing commas before closing braces/brackets which are common AI generation errors
+  cleanText = cleanText.replace(/,\s*([}\]])/g, '$1');
+
   return JSON.parse(cleanText.trim());
 }
